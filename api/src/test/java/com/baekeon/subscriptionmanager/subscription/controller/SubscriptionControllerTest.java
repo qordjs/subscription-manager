@@ -5,12 +5,14 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 
 import com.baekeon.subscriptionmanager.category.controller.dto.CategoryResponse;
+import com.baekeon.subscriptionmanager.global.config.SecurityConfig;
 import com.baekeon.subscriptionmanager.global.error.BusinessException;
 import com.baekeon.subscriptionmanager.global.error.ErrorCode;
 import com.baekeon.subscriptionmanager.subscription.controller.dto.SubscriptionRequest;
@@ -24,12 +26,16 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
+@WithMockUser
+@Import(SecurityConfig.class)
 @WebMvcTest(SubscriptionController.class)
 class SubscriptionControllerTest {
 
@@ -80,9 +86,9 @@ class SubscriptionControllerTest {
         given(subscriptionService.update(1L, REQUEST)).willReturn(RESPONSE);
         given(subscriptionService.cancel(1L)).willReturn(RESPONSE);
 
-        assertThat(mvc.put().uri("/api/subscriptions/1").contentType(MediaType.APPLICATION_JSON).content(VALID_BODY))
+        assertThat(mvc.put().with(csrf()).uri("/api/subscriptions/1").contentType(MediaType.APPLICATION_JSON).content(VALID_BODY))
                 .hasStatusOk().bodyJson().extractingPath("$.id").isEqualTo(1);
-        assertThat(mvc.post().uri("/api/subscriptions/1/cancel"))
+        assertThat(mvc.post().with(csrf()).uri("/api/subscriptions/1/cancel"))
                 .hasStatusOk().bodyJson().extractingPath("$.id").isEqualTo(1);
     }
 
@@ -131,9 +137,9 @@ class SubscriptionControllerTest {
 
         assertError(mvc.get().uri("/api/subscriptions/99").exchange(), HttpStatus.NOT_FOUND,
                 "SUBSCRIPTION_NOT_FOUND");
-        assertError(mvc.put().uri("/api/subscriptions/99").contentType(MediaType.APPLICATION_JSON)
+        assertError(mvc.put().with(csrf()).uri("/api/subscriptions/99").contentType(MediaType.APPLICATION_JSON)
                 .content(VALID_BODY).exchange(), HttpStatus.NOT_FOUND, "SUBSCRIPTION_NOT_FOUND");
-        assertError(mvc.post().uri("/api/subscriptions/99/cancel").exchange(), HttpStatus.NOT_FOUND,
+        assertError(mvc.post().with(csrf()).uri("/api/subscriptions/99/cancel").exchange(), HttpStatus.NOT_FOUND,
                 "SUBSCRIPTION_NOT_FOUND");
     }
 
@@ -143,7 +149,7 @@ class SubscriptionControllerTest {
         given(subscriptionService.cancel(1L))
                 .willThrow(new BusinessException(ErrorCode.SUBSCRIPTION_ALREADY_CANCELED));
 
-        assertError(mvc.post().uri("/api/subscriptions/1/cancel").exchange(), HttpStatus.CONFLICT,
+        assertError(mvc.post().with(csrf()).uri("/api/subscriptions/1/cancel").exchange(), HttpStatus.CONFLICT,
                 "SUBSCRIPTION_ALREADY_CANCELED");
     }
 
@@ -152,7 +158,7 @@ class SubscriptionControllerTest {
     void commonErrors() {
         given(subscriptionService.findAll()).willThrow(new IllegalStateException("내부 정보"));
 
-        assertError(mvc.delete().uri("/api/subscriptions/1").exchange(), HttpStatus.METHOD_NOT_ALLOWED,
+        assertError(mvc.delete().with(csrf()).uri("/api/subscriptions/1").exchange(), HttpStatus.METHOD_NOT_ALLOWED,
                 "METHOD_NOT_ALLOWED");
         MvcTestResult unexpected = mvc.get().uri("/api/subscriptions").exchange();
         assertError(unexpected, HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_ERROR");
@@ -165,7 +171,7 @@ class SubscriptionControllerTest {
     }
 
     private MvcTestResult post(String body) {
-        return mvc.post().uri("/api/subscriptions").contentType(MediaType.APPLICATION_JSON).content(body).exchange();
+        return mvc.post().with(csrf()).uri("/api/subscriptions").contentType(MediaType.APPLICATION_JSON).content(body).exchange();
     }
 
     private static String body(String name, String amount, String cycle, String interval, String startDate) {

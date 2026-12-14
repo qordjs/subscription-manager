@@ -1,0 +1,11 @@
+package com.baekeon.subscriptionmanager.member.controller.dto;
+
+import com.baekeon.subscriptionmanager.member.domain.Member;
+
+public record MemberResponse(Long id, String email) {
+
+    public static MemberResponse from(Member member) {
+        return new MemberResponse(member.getId(), member.getEmail());
+    }
+
+}

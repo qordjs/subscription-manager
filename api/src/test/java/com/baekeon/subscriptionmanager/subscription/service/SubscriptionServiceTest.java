@@ -14,19 +14,19 @@ import com.baekeon.subscriptionmanager.category.service.CategoryService;
 import com.baekeon.subscriptionmanager.global.config.JpaConfig;
 import com.baekeon.subscriptionmanager.global.error.BusinessException;
 import com.baekeon.subscriptionmanager.global.error.ErrorCode;
+import com.baekeon.subscriptionmanager.member.TestLogin;
 import com.baekeon.subscriptionmanager.member.domain.Member;
 import com.baekeon.subscriptionmanager.member.service.CurrentMemberProvider;
-import com.baekeon.subscriptionmanager.member.service.MemberInitializer;
 import com.baekeon.subscriptionmanager.subscription.controller.dto.SubscriptionRequest;
 import com.baekeon.subscriptionmanager.subscription.controller.dto.SubscriptionResponse;
 import com.baekeon.subscriptionmanager.subscription.domain.BillingCycle;
 import com.baekeon.subscriptionmanager.subscription.domain.Subscription;
 import com.baekeon.subscriptionmanager.subscription.domain.SubscriptionStatus;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.DefaultApplicationArguments;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
 import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
@@ -34,8 +34,7 @@ import org.springframework.context.annotation.Import;
 
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
-@Import({JpaConfig.class, SubscriptionService.class, CategoryService.class, CurrentMemberProvider.class,
-        MemberInitializer.class})
+@Import({JpaConfig.class, SubscriptionService.class, CategoryService.class, CurrentMemberProvider.class})
 class SubscriptionServiceTest {
 
     @Autowired
@@ -47,12 +46,14 @@ class SubscriptionServiceTest {
     @Autowired
     private CategoryService categoryService;
 
-    @Autowired
-    private MemberInitializer memberInitializer;
-
     @BeforeEach
-    void createFixedMember() {
-        memberInitializer.run(new DefaultApplicationArguments());
+    void login() {
+        TestLogin.login(entityManager.persist(Member.builder().email("me@local").password("password").build()));
+    }
+
+    @AfterEach
+    void logout() {
+        TestLogin.logout();
     }
 
     @Test
@@ -143,7 +144,7 @@ class SubscriptionServiceTest {
     }
 
     private Member otherMember() {
-        return entityManager.persist(Member.builder().email("other@local").build());
+        return entityManager.persist(Member.builder().email("other@local").password("password").build());
     }
 
     private SubscriptionRequest request(Long categoryId) {

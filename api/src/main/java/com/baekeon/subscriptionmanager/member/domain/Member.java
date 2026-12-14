@@ -1,5 +1,7 @@
 package com.baekeon.subscriptionmanager.member.domain;
 
+import java.util.Locale;
+
 import com.baekeon.subscriptionmanager.global.domain.BaseTimeEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -23,9 +25,19 @@ public class Member extends BaseTimeEntity {
     @Column(nullable = false, unique = true)
     private String email;
 
+    /** 암호화한 비밀번호. */
+    @Column(nullable = false)
+    private String password;
+
     @Builder
-    private Member(String email) {
-        this.email = email;
+    private Member(String email, String password) {
+        this.email = normalizeEmail(email);
+        this.password = password;
+    }
+
+    /** 대소문자만 다른 이메일은 같은 이메일로 본다. */
+    public static String normalizeEmail(String email) {
+        return email.strip().toLowerCase(Locale.ROOT);
     }
 
 }

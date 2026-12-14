@@ -1,3 +1,5 @@
+import { useState } from 'react'
+import { Banner } from '@astryxdesign/core/Banner'
 import { Button } from '@astryxdesign/core/Button'
 import { ClickableCard } from '@astryxdesign/core/ClickableCard'
 import { EmptyState } from '@astryxdesign/core/EmptyState'
@@ -7,6 +9,7 @@ import { List, ListItem } from '@astryxdesign/core/List'
 import { StackItem } from '@astryxdesign/core/Stack'
 import { Text } from '@astryxdesign/core/Text'
 import { VStack } from '@astryxdesign/core/VStack'
+import { logout } from '../api/auth'
 import { getMonthlySummary, getSubscriptions } from '../api/subscriptions'
 import { LoadError } from '../components/LoadError'
 import { Loading } from '../components/Loading'
@@ -20,35 +23,58 @@ function loadList() {
   return Promise.all([getSubscriptions(), getMonthlySummary()])
 }
 
-export function SubscriptionListPage() {
+interface SubscriptionListPageProps {
+  onLoggedOut: () => void
+}
+
+export function SubscriptionListPage({ onLoggedOut }: SubscriptionListPageProps) {
   const { data, error, reload } = useFetch(loadList)
   const [subscriptions, summary] = data ?? []
+  const [isLoggingOut, setIsLoggingOut] = useState(false)
+  const [logoutError, setLogoutError] = useState<string>()
+
+  async function handleLogout() {
+    if (isLoggingOut) return
+    setLogoutError(undefined)
+    setIsLoggingOut(true)
+    try {
+      await logout()
+      onLoggedOut()
+    } catch (error) {
+      setLogoutError(error instanceof Error ? error.message : String(error))
+      setIsLoggingOut(false)
+    }
+  }
 
   return (
     <PageLayout
       title="구독 관리"
+      headerEnd={<Button label="로그아웃" variant="ghost" size="sm" isLoading={isLoggingOut} onClick={handleLogout} />}
       footer={<Button label="구독 등록" href="/subscriptions/new" variant="primary" size="lg" width="100%" />}
     >
-      {error ? (
-        <LoadError error={error} onRetry={reload} />
-      ) : !subscriptions || !summary ? (
-        <Loading />
-      ) : subscriptions.length === 0 ? (
-        <EmptyState
-          headingLevel={2}
-          title="아직 등록한 구독이 없습니다"
-          description="등록하면 다음 결제일을 볼 수 있습니다."
-        />
-      ) : (
-        <VStack gap={4}>
-          <TotalCard summary={summary} />
-          <List hasDividers edge="flush">
-            {subscriptions.map((subscription) => (
-              <SubscriptionRow key={subscription.id} subscription={subscription} />
-            ))}
-          </List>
-        </VStack>
-      )}
+      <VStack gap={4}>
+        {logoutError && <Banner status="error" title="로그아웃하지 못했습니다" description={logoutError} role="alert" />}
+        {error ? (
+          <LoadError error={error} onRetry={reload} />
+        ) : !subscriptions || !summary ? (
+          <Loading />
+        ) : subscriptions.length === 0 ? (
+          <EmptyState
+            headingLevel={2}
+            title="아직 등록한 구독이 없습니다"
+            description="등록하면 다음 결제일을 볼 수 있습니다."
+          />
+        ) : (
+          <>
+            <TotalCard summary={summary} />
+            <List hasDividers edge="flush">
+              {subscriptions.map((subscription) => (
+                <SubscriptionRow key={subscription.id} subscription={subscription} />
+              ))}
+            </List>
+          </>
+        )}
+      </VStack>
     </PageLayout>
   )
 }

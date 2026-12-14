@@ -1,11 +1,16 @@
 import { afterEach, expect, test, vi } from 'vitest'
-import { ApiError, request } from './client'
+import { ApiError, request, setUnauthenticatedHandler } from './client'
 
 const fetchMock = vi.fn<typeof fetch>()
 vi.stubGlobal('fetch', fetchMock)
 
+const fakeDocument = { cookie: '' }
+vi.stubGlobal('document', fakeDocument)
+
 afterEach(() => {
   fetchMock.mockReset()
+  fakeDocument.cookie = ''
+  setUnauthenticatedHandler(undefined)
 })
 
 async function catchError(): Promise<ApiError> {
@@ -69,4 +74,49 @@ test('연결에 실패하면 NETWORK_ERROR로 바꾼다', async () => {
   fetchMock.mockRejectedValue(new TypeError('Failed to fetch'))
 
   expect(await catchError()).toMatchObject({ status: 0, code: 'NETWORK_ERROR' })
+})
+
+test('변경 요청에는 쿠키의 CSRF 토큰을 헤더에 담는다', async () => {
+  fakeDocument.cookie = 'other=1; XSRF-TOKEN=token-1'
+  fetchMock.mockResolvedValue(Response.json({ id: 1 }))
+
+  await request('/api/test', { method: 'POST' })
+
+  expect(fetchMock).toHaveBeenCalledExactlyOnceWith('/api/test', {
+    method: 'POST',
+    headers: { 'X-XSRF-TOKEN': 'token-1' },
+    body: undefined,
+  })
+})
+
+test('CSRF 토큰이 없으면 먼저 받아 온다', async () => {
+  fetchMock.mockImplementation(async (path) => {
+    if (path === '/api/auth/me') fakeDocument.cookie = 'XSRF-TOKEN=token-2'
+    return Response.json({})
+  })
+
+  await request('/api/test', { method: 'POST' })
+
+  expect(fetchMock.mock.calls.map(([path]) => path)).toEqual(['/api/auth/me', '/api/test'])
+  expect(fetchMock.mock.lastCall?.[1]?.headers).toEqual({ 'X-XSRF-TOKEN': 'token-2' })
+})
+
+test('본문이 없는 204는 성공이다', async () => {
+  fetchMock.mockResolvedValue(new Response(null, { status: 204 }))
+
+  await expect(request('/api/test')).resolves.toBeUndefined()
+})
+
+test('로그인이 풀렸을 때만 알려 준다', async () => {
+  const handler = vi.fn()
+  setUnauthenticatedHandler(handler)
+  const error = (code: string) => Response.json({ status: 401, code, detail: '에러' }, { status: 401 })
+
+  fetchMock.mockResolvedValue(error('LOGIN_FAILED'))
+  await catchError()
+  expect(handler).not.toHaveBeenCalled()
+
+  fetchMock.mockResolvedValue(error('UNAUTHENTICATED'))
+  await catchError()
+  expect(handler).toHaveBeenCalledOnce()
 })

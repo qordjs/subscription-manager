@@ -2,24 +2,30 @@ package com.baekeon.subscriptionmanager.category.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 
 import java.util.List;
 
 import com.baekeon.subscriptionmanager.category.controller.dto.CategoryRequest;
 import com.baekeon.subscriptionmanager.category.controller.dto.CategoryResponse;
 import com.baekeon.subscriptionmanager.category.service.CategoryService;
+import com.baekeon.subscriptionmanager.global.config.SecurityConfig;
 import com.baekeon.subscriptionmanager.global.error.BusinessException;
 import com.baekeon.subscriptionmanager.global.error.ErrorCode;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
+@WithMockUser
+@Import(SecurityConfig.class)
 @WebMvcTest(CategoryController.class)
 class CategoryControllerTest {
 
@@ -62,7 +68,7 @@ class CategoryControllerTest {
     }
 
     private MvcTestResult post(String name) {
-        return mvc.post().uri("/api/categories").contentType(MediaType.APPLICATION_JSON)
+        return mvc.post().with(csrf()).uri("/api/categories").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"name\": \"%s\"}".formatted(name)).exchange();
     }
 

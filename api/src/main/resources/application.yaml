@@ -10,3 +10,10 @@ spring:
       hibernate:
         format_sql: true
     show-sql: true
+server:
+  servlet:
+    session:
+      timeout: 7d
+      cookie:
+        max-age: 7d   # 브라우저를 닫아도 로그인을 유지한다
+        same-site: lax

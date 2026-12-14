@@ -5,3 +5,8 @@ import { Link } from 'react-router'
 export function RouterLink({ href = '', ...props }: ComponentProps<'a'>) {
   return <Link {...props} to={href} />
 }
+
+/** 현재 기록을 대체하며 이동하는 링크(로그인·회원가입 전환 등). */
+export function ReplaceRouterLink({ href = '', ...props }: ComponentProps<'a'>) {
+  return <Link {...props} to={href} replace />
+}

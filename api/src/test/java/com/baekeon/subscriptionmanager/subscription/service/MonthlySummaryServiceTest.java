@@ -8,18 +8,18 @@ import java.time.LocalDate;
 
 import com.baekeon.subscriptionmanager.category.domain.Category;
 import com.baekeon.subscriptionmanager.global.config.JpaConfig;
+import com.baekeon.subscriptionmanager.member.TestLogin;
 import com.baekeon.subscriptionmanager.member.domain.Member;
 import com.baekeon.subscriptionmanager.member.service.CurrentMemberProvider;
-import com.baekeon.subscriptionmanager.member.service.MemberInitializer;
 import com.baekeon.subscriptionmanager.subscription.controller.dto.MonthlySummaryResponse;
 import com.baekeon.subscriptionmanager.subscription.controller.dto.MonthlySummaryResponse.CategoryAmount;
 import com.baekeon.subscriptionmanager.subscription.domain.BillingCycle;
 import com.baekeon.subscriptionmanager.subscription.domain.Subscription;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.DefaultApplicationArguments;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
 import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
@@ -27,7 +27,7 @@ import org.springframework.context.annotation.Import;
 
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
-@Import({JpaConfig.class, MonthlySummaryService.class, CurrentMemberProvider.class, MemberInitializer.class})
+@Import({JpaConfig.class, MonthlySummaryService.class, CurrentMemberProvider.class})
 class MonthlySummaryServiceTest {
 
     /** 2026년 1월은 목요일에 시작해 목요일이 5번 있다. */
@@ -39,18 +39,17 @@ class MonthlySummaryServiceTest {
     @Autowired
     private TestEntityManager entityManager;
 
-    @Autowired
-    private CurrentMemberProvider currentMemberProvider;
-
-    @Autowired
-    private MemberInitializer memberInitializer;
-
     private Member member;
 
     @BeforeEach
     void setUp() {
-        memberInitializer.run(new DefaultApplicationArguments());
-        member = currentMemberProvider.get();
+        member = entityManager.persist(Member.builder().email("me@local").password("password").build());
+        TestLogin.login(member);
+    }
+
+    @AfterEach
+    void logout() {
+        TestLogin.logout();
     }
 
     @Test
@@ -128,7 +127,7 @@ class MonthlySummaryServiceTest {
     @Test
     @DisplayName("다른 회원의 구독은 더하지 않는다")
     void otherMember() {
-        Member other = entityManager.persist(Member.builder().email("other@local").build());
+        Member other = entityManager.persist(Member.builder().email("other@local").password("password").build());
         entityManager.persist(subscription(other, null, "9999", BillingCycle.MONTHLY, LocalDate.of(2026, 1, 1)));
 
         assertThat(total(TODAY)).isEqualByComparingTo("0");

@@ -36,7 +36,7 @@ class SubscriptionRepositoryTest {
     @Test
     @DisplayName("구독을 저장하고 다시 조회한다")
     void saveAndFind() {
-        Member member = entityManager.persist(Member.builder().email("repository-test@local").build());
+        Member member = entityManager.persist(Member.builder().email("repository-test@local").password("password").build());
         Subscription saved = subscriptionRepository.save(Subscription.builder()
                 .member(member)
                 .name("넷플릭스")
@@ -65,8 +65,8 @@ class SubscriptionRepositoryTest {
     @Test
     @DisplayName("회원의 구독만 카테고리와 함께 쿼리 한 번으로 조회하고 미분류 구독도 포함한다")
     void findAllWithCategoryInSingleQuery() {
-        Member member = entityManager.persist(Member.builder().email("repository-test@local").build());
-        Member other = entityManager.persist(Member.builder().email("other@local").build());
+        Member member = entityManager.persist(Member.builder().email("repository-test@local").password("password").build());
+        Member other = entityManager.persist(Member.builder().email("other@local").password("password").build());
         for (String name : List.of("영상", "음악", "업무")) {
             persist(member, entityManager.persist(Category.builder().member(member).name(name).build()));
         }

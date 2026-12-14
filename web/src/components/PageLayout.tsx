@@ -8,12 +8,14 @@ import { Layout, LayoutContent, LayoutFooter, LayoutHeader } from '@astryxdesign
 interface PageLayoutProps {
   title: string
   onBack?: () => void
+  /** 헤더 오른쪽에 놓는 버튼 등 */
+  headerEnd?: ReactNode
   /** 화면 아래에 고정되는 버튼 */
   footer?: ReactNode
   children: ReactNode
 }
 
-export function PageLayout({ title, onBack, footer, children }: PageLayoutProps) {
+export function PageLayout({ title, onBack, headerEnd, footer, children }: PageLayoutProps) {
   return (
     <Layout
       contentWidth={640}
@@ -21,11 +23,14 @@ export function PageLayout({ title, onBack, footer, children }: PageLayoutProps)
       defaultHasDividers
       header={
         <LayoutHeader>
-          <HStack gap={2} vAlign="center">
-            {onBack && (
-              <Button label="뒤로" variant="ghost" isIconOnly icon={<Icon icon="chevronLeft" />} onClick={onBack} />
-            )}
-            <Heading level={1}>{title}</Heading>
+          <HStack gap={2} vAlign="center" hAlign="between">
+            <HStack gap={2} vAlign="center">
+              {onBack && (
+                <Button label="뒤로" variant="ghost" isIconOnly icon={<Icon icon="chevronLeft" />} onClick={onBack} />
+              )}
+              <Heading level={1}>{title}</Heading>
+            </HStack>
+            {headerEnd}
           </HStack>
         </LayoutHeader>
       }

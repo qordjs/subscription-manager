@@ -7,18 +7,23 @@ import static org.mockito.BDDMockito.given;
 import java.math.BigDecimal;
 import java.util.List;
 
-import com.baekeon.subscriptionmanager.subscription.controller.dto.MonthlySummaryResponse;
+import com.baekeon.subscriptionmanager.global.config.SecurityConfig;
 import com.baekeon.subscriptionmanager.subscription.controller.dto.MonthlySummaryResponse.CategoryAmount;
+import com.baekeon.subscriptionmanager.subscription.controller.dto.MonthlySummaryResponse;
 import com.baekeon.subscriptionmanager.subscription.service.MonthlySummaryService;
 import com.baekeon.subscriptionmanager.subscription.service.SubscriptionService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 
 /** /api/subscriptions/{id}와 경로가 겹치지 않는지도 확인하려고 두 컨트롤러를 함께 띄운다. */
+@WithMockUser
+@Import(SecurityConfig.class)
 @WebMvcTest({MonthlySummaryController.class, SubscriptionController.class})
 class MonthlySummaryControllerTest {
 

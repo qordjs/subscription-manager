@@ -54,6 +54,7 @@ subscription-manager/
 ## 6. API 규칙 (백엔드·프론트 공통)
 - 모든 API는 `/api/...`로 시작한다.
 - 요청/응답은 JSON. 날짜는 `yyyy-MM-dd`, 금액은 숫자(문자열 아님).
+- `/api/auth/signup`, `/api/auth/login` 외에는 로그인이 필요하다. 로그인은 세션 쿠키로 유지하고, 변경 요청에는 CSRF 토큰 헤더(`X-XSRF-TOKEN`)가 필요하다 (프론트는 `api/client.ts`가 처리).
 - 에러 응답 형식은 하나로 통일한다 (백엔드에서 정하고 프론트는 그 형식으로 처리).
 - **API를 바꾸면 같은 작업 안에서 프론트 타입과 호출 코드도 같이 수정한다.**
 
@@ -61,7 +62,7 @@ subscription-manager/
 
 ### 기술 스택
 - Java 25, Spring Boot 4.2.x, Gradle (Groovy DSL)
-- Spring Web, Spring Data JPA (Hibernate 7), Validation, Lombok
+- Spring Web, Spring Data JPA (Hibernate 7), Validation, Spring Security 7, Lombok
 - DB: PostgreSQL 18 (Docker, 루트 `compose.yaml`), `ddl-auto: update`, `show-sql: true`
   - 접속 정보는 환경변수 `DB_PORT`, `DB_USERNAME`, `DB_PASSWORD`로 바꿀 수 있다 (기본값 5432, sub, sub)
 - 테스트 DB: H2 인메모리 (PostgreSQL 호환 모드). 설정은 `src/test/resources/application.yaml`
@@ -86,10 +87,10 @@ com.baekeon.subscriptionmanager
 ```
 
 ### 도메인 모델
-- `Member`: id, email, createdAt (`password`는 인증을 만들 때 추가한다). 지금은 시작할 때 만드는 고정 회원 1명이며 `CurrentMemberProvider`로 얻는다
+- `Member`: id, email(소문자로 저장, 중복 불가), password(암호화), createdAt. 로그인한 회원은 `CurrentMemberProvider`로 얻는다
 - `Category`: id, member(N:1), name (회원 안에서 이름 중복 불가)
 - `Subscription`: id, member(N:1), category(N:1, 미분류면 null), name, amount(BigDecimal), billingCycle(enum), cycleInterval, startDate, status, canceledAt
-- `PaymentHistory` (roadmap 8단계, 아직 없음): id, subscription(N:1), paidAt, amount
+- `PaymentHistory` (roadmap 10단계, 아직 없음): id, subscription(N:1), paidAt, amount
 - enum: `BillingCycle` (DAILY, WEEKLY, MONTHLY, YEARLY), `SubscriptionStatus` (ACTIVE, CANCELED)
 
 ### 도메인 규칙
@@ -98,7 +99,7 @@ com.baekeon.subscriptionmanager
   - 연간 구독은 결제일이 이번 달에 있을 때만 전액을 더한다.
   - 이번 달에 이미 지난 결제일도 포함한다.
   - 월 중간에 해지한 구독은 해지일(`canceledAt`) 전의 결제만 포함한다.
-  - 결제 기록이 없으므로 구독을 수정하면 이번 달에 이미 지난 결제도 새 값으로 다시 계산된다 (8단계에서 다룬다).
+  - 결제 기록이 없으므로 구독을 수정하면 이번 달에 이미 지난 결제도 새 값으로 다시 계산된다 (10단계에서 다룬다).
   - 결제일 계산은 결제일 계산 도메인 로직을 재사용한다 (JPQL 집계만으로 처리하지 않는다).
 - 월말 시작 구독은 해당 월에 그 날짜가 없으면 말일에 결제된다 (1/31 시작 월간 → 2월은 말일).
 - **다음 결제일은 저장하지 않고 조회 시 계산한다.** `startDate`, `billingCycle`, `cycleInterval`과 기준일로 도메인 메서드가 계산하고, 응답 DTO에만 담는다. 스케줄러로 갱신하지 않는다.
@@ -133,7 +134,7 @@ com.baekeon.subscriptionmanager
 
 ### 화면 원칙
 - **모바일 화면 기준**으로 만든다 (폭 360~430px에서 먼저 확인). 데스크톱은 깨지지만 않으면 된다.
-- 화면은 적게, 단순하게. 1차 화면: 구독 목록(이번 달 총액 포함), 구독 등록/수정, 구독 상세 + 해지.
+- 화면은 적게, 단순하게. 1차 화면: 로그인, 회원가입, 구독 목록(이번 달 총액 포함), 구독 등록/수정, 구독 상세 + 해지.
 - Astryx 외의 UI 라이브러리는 필요해지면 먼저 묻는다.
 
 ### 폴더 구조 (기본안, 바꾸려면 먼저 제안)
@@ -156,7 +157,7 @@ src/
 - 금액 표시는 한 곳의 포맷 함수로 통일한다 (예: `₩12,900`).
 
 ## 9. 이번 범위에서 제외
-- 인증 (Spring Security, JWT, 소셜 로그인): 당분간 회원 1명으로 고정
+- 비밀번호 찾기, 이메일 인증, JWT (소셜 로그인은 roadmap 11단계)
 - 알림 (결제일 푸시, 메일)
 - 통계 차트, 카드사·메일 연동
 - 배포 (서버 운영, 외부 접속)
