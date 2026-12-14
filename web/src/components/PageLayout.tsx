@@ -1,0 +1,36 @@
+import type { ReactNode } from 'react'
+import { Button } from '@astryxdesign/core/Button'
+import { Heading } from '@astryxdesign/core/Heading'
+import { HStack } from '@astryxdesign/core/HStack'
+import { Icon } from '@astryxdesign/core/Icon'
+import { Layout, LayoutContent, LayoutFooter, LayoutHeader } from '@astryxdesign/core/Layout'
+
+interface PageLayoutProps {
+  title: string
+  onBack?: () => void
+  /** 화면 아래에 고정되는 버튼 */
+  footer?: ReactNode
+  children: ReactNode
+}
+
+export function PageLayout({ title, onBack, footer, children }: PageLayoutProps) {
+  return (
+    <Layout
+      contentWidth={640}
+      padding={4}
+      defaultHasDividers
+      header={
+        <LayoutHeader>
+          <HStack gap={2} vAlign="center">
+            {onBack && (
+              <Button label="뒤로" variant="ghost" isIconOnly icon={<Icon icon="chevronLeft" />} onClick={onBack} />
+            )}
+            <Heading level={1}>{title}</Heading>
+          </HStack>
+        </LayoutHeader>
+      }
+      content={<LayoutContent>{children}</LayoutContent>}
+      footer={footer && <LayoutFooter>{footer}</LayoutFooter>}
+    />
+  )
+}

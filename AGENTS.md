@@ -16,6 +16,7 @@ subscription-manager/
  ├─ GEMINI.md        ← @./AGENTS.md (Antigravity용 연결)
  ├─ docs/roadmap.md  ← 작업 순서와 진행 상황
  ├─ mise.toml        ← Java, Node 버전 고정
+ ├─ compose.yaml     ← 로컬 PostgreSQL (Docker)
  ├─ api/             ← Spring Boot 백엔드
  └─ web/             ← React 프론트엔드
      ├─ AGENTS.md    ← Astryx 사용법 (Astryx CLI가 관리, 직접 수정하지 않는다)
@@ -28,13 +29,14 @@ subscription-manager/
 - 버전을 바꾸거나 다른 설치 방식을 쓰지 않는다. 필요하면 먼저 묻는다.
 - 줄바꿈은 LF로 통일한다 (`.gitattributes`). `.bat`, `.cmd`만 CRLF.
 - 로컬 실행
+  - DB: 루트에서 `docker compose up -d` (PostgreSQL 18, `localhost:5432/subdb`, 계정 `sub`/`sub`)
   - 백엔드: `api/`에서 `./gradlew bootRun` → `http://localhost:8080`
   - 프론트: `web/`에서 `npm run dev` → `http://localhost:5173`
   - 프론트의 `/api` 요청은 Vite proxy로 8080에 전달된다.
 
 ## 4. 검증 커맨드
 - api: `api/`에서 `./gradlew test` (Windows: `.\gradlew test`)
-- web: `web/`에서 `npm run build` (타입 체크 포함)와 `npm run lint`
+- web: `web/`에서 `npm run build` (타입 체크 포함), `npm run lint`, `npm test`
 - 화면 작업은 실행해서 모바일 폭(360~430px)으로 직접 확인한 내용을 같이 보고한다.
 - 각 단계가 끝나면 작업한 폴더의 검증 커맨드를 돌린다. 실패한 상태로 끝내지 않는다.
 
@@ -60,9 +62,12 @@ subscription-manager/
 ### 기술 스택
 - Java 25, Spring Boot 4.2.x, Gradle (Groovy DSL)
 - Spring Web, Spring Data JPA (Hibernate 7), Validation, Lombok
-- H2 인메모리 DB (`jdbc:h2:mem:subdb`), `ddl-auto: create`, `show-sql: true`
+- DB: PostgreSQL 18 (Docker, 루트 `compose.yaml`), `ddl-auto: update`, `show-sql: true`
+  - 접속 정보는 환경변수 `DB_PORT`, `DB_USERNAME`, `DB_PASSWORD`로 바꿀 수 있다 (기본값 5432, sub, sub)
+- 테스트 DB: H2 인메모리 (PostgreSQL 호환 모드). 설정은 `src/test/resources/application.yaml`
+  - 테스트는 Docker 없이 돌아가야 한다. PostgreSQL 전용 문법(네이티브 쿼리 등)을 쓰면 H2에서 깨질 수 있으니 먼저 묻는다.
 - springdoc-openapi 3.1.x (Spring Boot 4용. 2.x 쓰지 않는다)
-- 설정 파일: `src/main/resources/application.yaml`
+- 설정 파일: `src/main/resources/application.yaml` (앱), `src/test/resources/application.yaml` (테스트)
 
 ### 패키지 구조 (도메인 기준)
 ```
@@ -81,11 +86,22 @@ com.baekeon.subscriptionmanager
 ```
 
 ### 도메인 모델
-- `Member`: id, email, password, createdAt
-- `Category`: id, member(N:1), name
-- `Subscription`: id, member(N:1), category(N:1), name, amount(BigDecimal), billingCycle(enum), cycleInterval, startDate, nextBillingDate, status
-- `PaymentHistory` (선택): id, subscription(N:1), paidAt, amount
+- `Member`: id, email, createdAt (`password`는 인증을 만들 때 추가한다). 지금은 시작할 때 만드는 고정 회원 1명이며 `CurrentMemberProvider`로 얻는다
+- `Category`: id, member(N:1), name (회원 안에서 이름 중복 불가)
+- `Subscription`: id, member(N:1), category(N:1, 미분류면 null), name, amount(BigDecimal), billingCycle(enum), cycleInterval, startDate, status, canceledAt
+- `PaymentHistory` (roadmap 8단계, 아직 없음): id, subscription(N:1), paidAt, amount
 - enum: `BillingCycle` (DAILY, WEEKLY, MONTHLY, YEARLY), `SubscriptionStatus` (ACTIVE, CANCELED)
+
+### 도메인 규칙
+- **이번 달 총액** = 이번 달(1일~말일)에 결제일이 돌아오는 금액의 합. 월 환산 비용이 아니다.
+  - 한 달에 결제일이 여러 번 오면(주간 등) 그 횟수만큼 더한다.
+  - 연간 구독은 결제일이 이번 달에 있을 때만 전액을 더한다.
+  - 이번 달에 이미 지난 결제일도 포함한다.
+  - 월 중간에 해지한 구독은 해지일(`canceledAt`) 전의 결제만 포함한다.
+  - 결제 기록이 없으므로 구독을 수정하면 이번 달에 이미 지난 결제도 새 값으로 다시 계산된다 (8단계에서 다룬다).
+  - 결제일 계산은 결제일 계산 도메인 로직을 재사용한다 (JPQL 집계만으로 처리하지 않는다).
+- 월말 시작 구독은 해당 월에 그 날짜가 없으면 말일에 결제된다 (1/31 시작 월간 → 2월은 말일).
+- **다음 결제일은 저장하지 않고 조회 시 계산한다.** `startDate`, `billingCycle`, `cycleInterval`과 기준일로 도메인 메서드가 계산하고, 응답 DTO에만 담는다. 스케줄러로 갱신하지 않는다.
 
 ### 코드 규칙
 - 엔티티
@@ -110,7 +126,9 @@ com.baekeon.subscriptionmanager
 - React + TypeScript + Vite (SPA). Next.js, SSR 쓰지 않는다.
   - 이유: SEO가 필요 없는 개인 데이터 앱이고, 정적 빌드라 PWA·Capacitor 패키징이 쉽고, API는 Spring이 담당한다.
 - UI: Astryx 디자인 시스템 (`@astryxdesign/core`). 사용법은 `web/AGENTS.md`의 Astryx 블록을 따른다.
+- 화면 이동: React Router 8 (`BrowserRouter`). 데이터는 `useFetch`로 화면에 들어올 때마다 불러온다 (TanStack Query는 쓰지 않는다).
 - 린터: Oxlint (`.oxlintrc.json`)
+- 테스트: Vitest (`npm test`). API 래퍼, 포맷 함수 같은 로직만 테스트하고 컴포넌트 테스트 도구는 쓰지 않는다.
 - `/api` 요청은 `vite.config.ts`의 proxy로 `http://localhost:8080`에 전달한다. CORS 설정에 의존하지 않는다.
 
 ### 화면 원칙
@@ -125,6 +143,8 @@ src/
  ├─ types/        (API 요청/응답 타입: 백엔드 DTO와 이름·필드 일치)
  ├─ pages/        (화면 단위 컴포넌트)
  ├─ components/   (재사용 컴포넌트)
+ ├─ hooks/        (공통 훅: 데이터 불러오기, 뒤로가기)
+ ├─ utils/        (포맷 함수 등 공통 순수 함수)
  └─ main.tsx, App.tsx
 ```
 
@@ -139,5 +159,6 @@ src/
 - 인증 (Spring Security, JWT, 소셜 로그인): 당분간 회원 1명으로 고정
 - 알림 (결제일 푸시, 메일)
 - 통계 차트, 카드사·메일 연동
-- 배포, Docker, 실제 DB(MySQL/Postgres) 전환
+- 배포 (서버 운영, 외부 접속)
+- Flyway 같은 마이그레이션 도구 (스키마는 `ddl-auto: update`로 관리)
 - PWA, Capacitor 패키징

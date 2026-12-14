@@ -1,0 +1,27 @@
+# 로컬 개발용 PostgreSQL
+#   시작: docker compose up -d
+#   중지: docker compose down        (데이터 유지)
+#   초기화: docker compose down -v   (데이터 삭제)
+services:
+  postgres:
+    image: postgres:18
+    container_name: subscription-manager-db
+    environment:
+      POSTGRES_DB: subdb
+      POSTGRES_USER: ${DB_USERNAME:-sub}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-sub}
+      TZ: Asia/Seoul
+    ports:
+      - "127.0.0.1:${DB_PORT:-5432}:5432"
+    volumes:
+      # PostgreSQL 18 이미지는 /var/lib/postgresql 아래에 버전별 디렉터리를 만든다
+      - subdb-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  subdb-data:
