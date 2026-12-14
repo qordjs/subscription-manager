@@ -1,3 +1,5 @@
+프로젝트 규칙은 루트 `AGENTS.md`를 따른다. 이 파일은 Astryx CLI가 관리하는 디자인 시스템 사용법이다.
+
 # AGENTS.md
 
 Project-specific guidance for AI coding agents.
