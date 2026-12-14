@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { Heading } from '@astryxdesign/core/Heading'
 import { Layout, LayoutContent, LayoutFooter } from '@astryxdesign/core/Layout'
 import { VStack } from '@astryxdesign/core/VStack'
+import { BrandMark } from './BrandMark'
 
 interface AuthLayoutProps {
   title: ReactNode
@@ -16,8 +17,11 @@ export function AuthLayout({ title, footer, children }: AuthLayoutProps) {
       padding={4}
       content={
         <LayoutContent>
-          <VStack gap={6} paddingBlockStart={8}>
-            <Heading level={1}>{title}</Heading>
+          <VStack gap={6} paddingBlockStart={10}>
+            <VStack gap={5}>
+              <BrandMark />
+              <Heading level={1}>{title}</Heading>
+            </VStack>
             {children}
           </VStack>
         </LayoutContent>

@@ -127,6 +127,8 @@ com.baekeon.subscriptionmanager
 - React + TypeScript + Vite (SPA). Next.js, SSR 쓰지 않는다.
   - 이유: SEO가 필요 없는 개인 데이터 앱이고, 정적 빌드라 PWA·Capacitor 패키징이 쉽고, API는 Spring이 담당한다.
 - UI: Astryx 디자인 시스템 (`@astryxdesign/core`). 사용법은 `web/AGENTS.md`의 Astryx 블록을 따른다.
+  - 테마 `submanager`의 원본은 `web/themes/submanager/`이고 Astryx 테마 편집기로 고친다. `src/themes/`와 `src/astryx-themes.ts`는 생성 파일이라 직접 수정하지 않는다.
+  - 글꼴은 Pretendard (`pretendard` 패키지)
 - 화면 이동: React Router 8 (`BrowserRouter`). 데이터는 `useFetch`로 화면에 들어올 때마다 불러온다 (TanStack Query는 쓰지 않는다).
 - 린터: Oxlint (`.oxlintrc.json`)
 - 테스트: Vitest (`npm test`). API 래퍼, 포맷 함수 같은 로직만 테스트하고 컴포넌트 테스트 도구는 쓰지 않는다.
@@ -159,7 +161,7 @@ src/
 ## 9. 이번 범위에서 제외
 - 비밀번호 찾기, 이메일 인증, JWT (소셜 로그인은 roadmap 11단계)
 - 알림 (결제일 푸시, 메일)
-- 통계 차트, 카드사·메일 연동
+- 통계 차트(합계 화면의 카테고리 비율 막대와 첫 화면의 결제 막대는 예외), 카드사·메일 연동
 - 배포 (서버 운영, 외부 접속)
 - Flyway 같은 마이그레이션 도구 (스키마는 `ddl-auto: update`로 관리)
 - PWA, Capacitor 패키징

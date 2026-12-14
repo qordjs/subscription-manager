@@ -7,11 +7,13 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 
 import com.baekeon.subscriptionmanager.category.domain.Category;
 import com.baekeon.subscriptionmanager.member.service.CurrentMemberProvider;
 import com.baekeon.subscriptionmanager.subscription.controller.dto.MonthlySummaryResponse;
 import com.baekeon.subscriptionmanager.subscription.controller.dto.MonthlySummaryResponse.CategoryAmount;
+import com.baekeon.subscriptionmanager.subscription.controller.dto.MonthlySummaryResponse.DailyPayment;
 import com.baekeon.subscriptionmanager.subscription.domain.Subscription;
 import com.baekeon.subscriptionmanager.subscription.repository.SubscriptionRepository;
 import lombok.RequiredArgsConstructor;
@@ -36,6 +38,7 @@ public class MonthlySummaryService {
 
         // 미분류는 key가 null이다
         Map<Long, CategoryAmount> amounts = new HashMap<>();
+        Map<LocalDate, BigDecimal> dailyAmounts = new TreeMap<>();
         for (Subscription subscription : subscriptionRepository
                 .findAllByMemberId(currentMemberProvider.get().getId())) {
             BigDecimal amount = subscription.billingAmountBetween(month.atDay(1), month.atEndOfMonth());
@@ -43,11 +46,17 @@ public class MonthlySummaryService {
                 CategoryAmount added = toCategoryAmount(subscription.getCategory(), amount);
                 amounts.merge(added.categoryId(), added, MonthlySummaryService::add);
             }
+            for (LocalDate date : subscription.billingDatesBetween(month.atDay(1), month.atEndOfMonth())) {
+                dailyAmounts.merge(date, subscription.getAmount(), BigDecimal::add);
+            }
         }
 
         List<CategoryAmount> categories = amounts.values().stream().sorted(LARGEST_FIRST).toList();
         BigDecimal total = categories.stream().map(CategoryAmount::amount).reduce(BigDecimal.ZERO, BigDecimal::add);
-        return new MonthlySummaryResponse(month.toString(), total, categories);
+        List<DailyPayment> dailyPayments = dailyAmounts.entrySet().stream()
+                .map(entry -> new DailyPayment(entry.getKey(), entry.getValue()))
+                .toList();
+        return new MonthlySummaryResponse(month.toString(), total, categories, dailyPayments);
     }
 
     private static CategoryAmount toCategoryAmount(Category category, BigDecimal amount) {

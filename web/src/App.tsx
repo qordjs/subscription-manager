@@ -69,7 +69,7 @@ function App() {
   }
 
   return (
-    <AppShell>
+    <AppShell variant="wash">
       {auth.status === 'loading' ? (
         <Layout contentWidth={640} padding={4} content={<LayoutContent><Loading /></LayoutContent>} />
       ) : auth.status === 'error' ? (

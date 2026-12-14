@@ -22,3 +22,9 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Astryx theme editor previews and undo history (regenerable)
+themes/*/preview.html
+themes/*/sheet*
+themes/*/*.pictures.json
+themes/*/*.history.json

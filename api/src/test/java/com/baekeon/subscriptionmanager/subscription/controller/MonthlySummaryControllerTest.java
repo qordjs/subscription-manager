@@ -5,10 +5,12 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 
 import com.baekeon.subscriptionmanager.global.config.SecurityConfig;
 import com.baekeon.subscriptionmanager.subscription.controller.dto.MonthlySummaryResponse.CategoryAmount;
+import com.baekeon.subscriptionmanager.subscription.controller.dto.MonthlySummaryResponse.DailyPayment;
 import com.baekeon.subscriptionmanager.subscription.controller.dto.MonthlySummaryResponse;
 import com.baekeon.subscriptionmanager.subscription.service.MonthlySummaryService;
 import com.baekeon.subscriptionmanager.subscription.service.SubscriptionService;
@@ -42,7 +44,8 @@ class MonthlySummaryControllerTest {
         given(monthlySummaryService.getSummary(any())).willReturn(new MonthlySummaryResponse("2026-12",
                 new BigDecimal("112500"), List.of(
                         new CategoryAmount(1L, "업무", new BigDecimal("99000")),
-                        new CategoryAmount(null, null, new BigDecimal("13500")))));
+                        new CategoryAmount(null, null, new BigDecimal("13500"))),
+                List.of(new DailyPayment(LocalDate.of(2026, 12, 5), new BigDecimal("112500")))));
 
         assertThat(mvc.get().uri("/api/subscriptions/monthly-summary")).hasStatusOk().bodyJson()
                 .isStrictlyEqualTo("""
@@ -52,7 +55,8 @@ class MonthlySummaryControllerTest {
                           "categories": [
                             {"categoryId": 1, "categoryName": "업무", "amount": 99000},
                             {"categoryId": null, "categoryName": null, "amount": 13500}
-                          ]
+                          ],
+                          "dailyPayments": [{"date": "2026-12-05", "amount": 112500}]
                         }
                         """);
     }

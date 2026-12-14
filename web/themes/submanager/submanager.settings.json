@@ -1,0 +1,116 @@
+{
+  "name": "submanager",
+  "like": "neutral",
+  "mode": "both",
+  "settings": [
+    {
+      "thing": "accent",
+      "value": "#0b6b4f",
+      "source": "dial"
+    },
+    {
+      "thing": "neutral",
+      "value": "#5d6b65",
+      "source": "dial"
+    },
+    {
+      "thing": "warning",
+      "value": "#c85a11",
+      "source": "dial"
+    },
+    {
+      "thing": "danger",
+      "value": "#b3322c",
+      "source": "dial"
+    },
+    {
+      "thing": "corners",
+      "value": "large",
+      "source": "dial"
+    },
+    {
+      "thing": "--color-background-body",
+      "value": "#f5f8f6",
+      "source": "token",
+      "mode": "light"
+    },
+    {
+      "thing": "--color-text-primary",
+      "value": "#14211c",
+      "source": "token",
+      "mode": "light"
+    },
+    {
+      "thing": "--color-warning-muted",
+      "value": "#fdeee0",
+      "source": "token",
+      "mode": "light"
+    },
+    {
+      "thing": "--color-text-warning",
+      "value": "#a8480c",
+      "source": "token",
+      "mode": "light"
+    },
+    {
+      "thing": "--color-on-warning-muted",
+      "value": "#a8480c",
+      "source": "token",
+      "mode": "light"
+    },
+    {
+      "thing": "--color-background-card",
+      "value": "#222725",
+      "source": "token",
+      "mode": "dark"
+    },
+    {
+      "thing": "--color-background-muted",
+      "value": "#222725",
+      "source": "token",
+      "mode": "dark"
+    },
+    {
+      "thing": "info",
+      "value": "#008698",
+      "source": "dial"
+    },
+    {
+      "thing": "background-color",
+      "value": "#0b6b4f",
+      "source": "property",
+      "on": "clickable-card",
+      "when": "variant:green",
+      "mode": "light"
+    },
+    {
+      "thing": "background-color",
+      "value": "#0e523d",
+      "source": "property",
+      "on": "clickable-card",
+      "when": "variant:green",
+      "mode": "dark"
+    },
+    {
+      "thing": "border-radius",
+      "value": "18px",
+      "source": "property",
+      "on": "clickable-card",
+      "when": "variant:green"
+    },
+    {
+      "thing": "color",
+      "value": "#ffffff",
+      "source": "property",
+      "on": "clickable-card",
+      "when": "variant:green"
+    },
+    {
+      "thing": "font",
+      "value": "'Pretendard Variable', -apple-system, BlinkMacSystemFont, system-ui, sans-serif",
+      "source": "dial"
+    }
+  ],
+  "lifted": [],
+  "palette": "76a9d98e9c3850e46f424e94093e828fabfda0a71d0a29899dc6baec8dc4f021"
+}

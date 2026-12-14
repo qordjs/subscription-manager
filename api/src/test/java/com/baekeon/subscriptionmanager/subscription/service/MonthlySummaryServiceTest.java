@@ -60,6 +60,7 @@ class MonthlySummaryServiceTest {
         assertThat(summary.month()).isEqualTo("2026-01");
         assertThat(summary.totalAmount()).isEqualByComparingTo("0");
         assertThat(summary.categories()).isEmpty();
+        assertThat(summary.dailyPayments()).isEmpty();
     }
 
     @Test
@@ -122,6 +123,21 @@ class MonthlySummaryServiceTest {
                         tuple(video.getId(), "영상", "28400.5"),
                         tuple(null, null, "1500"));
         assertThat(summary.totalAmount()).isEqualByComparingTo("128900.50");
+    }
+
+    @Test
+    @DisplayName("날짜별 결제는 날짜순이고 같은 날 결제를 합치며 총액과 같다")
+    void dailyPayments() {
+        persist(null, "1000", BillingCycle.WEEKLY, LocalDate.of(2026, 1, 8));
+        persist(null, "13500", BillingCycle.MONTHLY, LocalDate.of(2025, 12, 15));
+        persist(null, "500", BillingCycle.MONTHLY, LocalDate.of(2025, 12, 3));
+
+        MonthlySummaryResponse summary = monthlySummaryService.getSummary(TODAY);
+
+        assertThat(summary.dailyPayments())
+                .extracting(payment -> payment.date().getDayOfMonth(), payment -> payment.amount().intValueExact())
+                .containsExactly(tuple(3, 500), tuple(8, 1000), tuple(15, 14500), tuple(22, 1000), tuple(29, 1000));
+        assertThat(summary.totalAmount()).isEqualByComparingTo("18000");
     }
 
     @Test
