@@ -67,7 +67,7 @@ export function SubscriptionListPage({ onLoggedOut }: SubscriptionListPageProps)
 
   return (
     <PageLayout
-      title="구독 관리"
+      title="다달이"
       headerEnd={<Button label="로그아웃" variant="ghost" size="sm" isLoading={isLoggingOut} onClick={handleLogout} />}
       footer={<Button label="구독 등록" href="/subscriptions/new" variant="primary" size="lg" width="100%" />}
     >
